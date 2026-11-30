@@ -57,7 +57,7 @@ Trust boundaries: user wallet ↔ frontend ↔ backend (SEP-53 auth) ↔ loan-ma
 | **D**: DeFindex down or paused | user operations fail because an external contract fails | LP ops fall back to the cache (`syncfail` event); only operations that NEED the strategy (a pull beyond idle cash) fail, cleanly | `strategy_down_lp_ops_keep_working_on_the_cache` |
 | **T**: misconfigured strategy on another asset | admin points the vault at a DeFindex vault that settles in a different token | `execute_strategy` reads `get_assets()[0].address` and requires it to equal the vault asset; fails closed on decode errors | `strategy_change_is_timelocked_validated_and_vetoable` |
 | **E**: swap the strategy under an open position | redirect funds to a malicious "strategy" | strategy change is timelocked AND requires `StrategyPos.shares == 0`; the pauser can veto | `strategy_cannot_change_while_the_position_is_open` |
-| **T**: wrong auth frame for the token pull | `authorize_as_current_contract` mismatches DeFindex's transfer → funds pulled by nobody / call fails | the entry describes exactly `token.transfer(vault, defindex, amount)`; verified with the real DeFindex wasm on testnet (spike 0.2); `push` asserts the measured cash delta equals the tranche | testnet run `413f0b86…` / `006f351c…`; `rebalance_invests_one_tranche_per_call_until_the_buffer_is_reached` |
+| **T**: wrong auth frame for the token pull | `authorize_as_current_contract` mismatches DeFindex's transfer → funds pulled by nobody / call fails | the entry describes exactly `token.transfer(vault, defindex, amount)`; verified with the real DeFindex wasm on testnet (spike 0.2); `push` asserts the measured cash delta equals the tranche | testnet run `413f0b86c0f7e79091125e22723297a3bc66018a4a08848cfc205e2771082f12` / `006f351cdb0db62e7d5af71612bc7b1ec0e6efba884a33cb731109743aa9f42f`; `rebalance_invests_one_tranche_per_call_until_the_buffer_is_reached` |
 | **D**: operator stops rebalancing | idle sits uninvested (lost yield) or below target (slower exits) | pull-on-demand serves exits/borrows regardless of the keeper; `sync_strategy` is permissionless | `withdraw_pulls_a_tranche_from_the_strategy_when_idle_cash_is_short`, `borrow_is_served_from_the_strategy_in_the_same_transaction` |
 | Inherited: Blend pool at max utilization | the DeFindex strategy cannot unwind because Blend has no free liquidity | pulls revert cleanly (`StrategyShort` / host error) and LPs can still exit from idle cash; monitoring alerts on Blend utilization and failed pulls; buffer sizing | — (operational, see monitoring plan) |
 | Inherited: DeFindex / Blend upgrade or exploit | their code changes under us | our DeFindex vault is created with `upgradable = false` and we hold its manager and emergency roles; the strategy itself is Paltalabs' deployed, audited contract; `emergency_unwind` brings funds home at any time | `emergency_unwind_brings_everything_home_even_with_a_haircut` |
@@ -84,11 +84,11 @@ Trust boundaries: user wallet ↔ frontend ↔ backend (SEP-53 auth) ↔ loan-ma
 
 | Component | Threat | Mitigation / status |
 |---|---|---|
-| Backend underwriter key | key theft → arbitrary limits / offers | limited blast radius by the role split (no admin powers); limits are capped by the ladder logic in the backend; rotate via `set_role(Underwriter, …)` with 2 admin signatures; alert on `riskset` volume (monitoring plan) |
+| Backend underwriter key | key theft → arbitrary limits / offers, i.e. **lend the vault's reachable liquidity (idle cash + strategy position) to accounts the thief controls** | **Residual risk, accepted for testnet.** The role split removes admin powers (no upgrades, no role changes, no fee or strategy changes), but nothing on-chain caps a single limit: the backend ladder caps limits only for the honest backend. Mitigations: rotate via `set_role(Underwriter, …)` with 2 admin signatures; the pauser can stop new loans instantly (`open_loan` / `set_loan_offer` are paused); alert on `riskset` volume (monitoring I14). On testnet the underwriter and the operator are the same key; on mainnet they are separate. Tranche 3 candidate: an admin-set on-chain `max_limit` per account. |
 | Keeper (operator) | key theft → forced pushes into the strategy | pushes respect `idle_target` / `tranche` set by the admin and are blocked when paused; cannot change the strategy address; funds only move between the vault and the configured DeFindex vault |
 | Privy / Freighter signing | wrong account signs (Freighter installed + Privy session) | D2.1 fix: the active signer's address is the primary account; auth tx payload checked by the backend (SEP-53) |
 | CCTP executor | mint without deposit, double delivery | idempotency anchored on `is_nonce_used`; `deposit_from` rejects the vault as beneficiary; documented residual window in `docs/reviews/pr5-cctp-executor.md` |
-| KYC gate | borrow without verification | `assertKycGate` on `/loan/borrow`; on-chain `kyc_ok` flag inside `credit_limit` |
+| KYC gate | borrow without verification | Off-chain gate: `assertKycGate` on `/loan/borrow`, **active only when `KYC_GATE_ENABLED=true`** (set on the deployment used for D2.1). The on-chain `kyc_ok` flag is written by the underwriter (backend) and is an attestation of that gate, not an independent check; today the backend writes `kyc_ok = true` with the first risk profile, so the gate is the off-chain one. |
 
 ## 3. Residual risks accepted (and why)
 
@@ -109,7 +109,7 @@ Trust boundaries: user wallet ↔ frontend ↔ backend (SEP-53 auth) ↔ loan-ma
    funds home. Measuring the real budget on T2-B is a go/no-go item before mainnet.
 6. **Timelock scope** (review B13): the timelock on upgrades and strategy changes is **notice to exit
    for LPs**, not a defense against a rogue admin; that is what the 2-of-3 admin is for. Role changes
-   (`set_role`) and the loan manager's `set_vault` are therefore instant and paged (monitoring I10).
+   (`set_role`) and the loan manager's `set_vault` are therefore instant; they emit `roleset` / `vaultset` events, and paging on them (monitoring I10) is planned, not live yet.
 7. **Pause never blocks exits** (review B17): by design, so governance can never trap LP funds. The
    cost is that a share-minting exploit could exit during an incident. The idle buffer, the
    `ZeroShares` guard, the offset + seed and the invariants (I1–I4) limit that surface; an admin-only
@@ -121,5 +121,5 @@ Trust boundaries: user wallet ↔ frontend ↔ backend (SEP-53 auth) ↔ loan-ma
 
 Submit this document, `monitoring-plan.md` and the adversarial suite to the **SCF Audit Bank** before
 any mainnet deployment; target window: Q1 2027, after Tranche 2 is accepted and before D3.2 (mainnet
-cutover). The suite to hand over: `cargo test` in `contratos/` (common 11, vault 121, loan manager 81
-at the time of writing) with the adversarial blocks named above.
+cutover). The suite to hand over: `cargo test` in `contratos/` (common 11, vault 134, loan manager 83
+on PR #18, run in CI by `.github/workflows/contracts.yml`) with the adversarial blocks named above.

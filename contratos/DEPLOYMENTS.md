@@ -2,16 +2,20 @@
 
 On-chain addresses for the Lendoor Soroban contracts.
 
-## Stellar Testnet — CANONICAL pair (the SCF award pair)
+## Current pairs (SCF #45 Tranche 2)
 
 Network passphrase: `Test SDF Network ; September 2015`
 RPC: `https://soroban-testnet.stellar.org`
 
-**This is the only pair anything should point at.** It is the pair registered
-with the SCF #45 Build Award, the pair the production backend at
-`stellar.api.lendoor.xyz` operates against, and the pair baked into
-`frontend/Dockerfile.stellar`. All code defaults (`backend/src/config/env.ts`,
-`backend/src/config/sorobanConfig.ts`, `packages/*-client`) point here.
+| Pair | Purpose | Vault | Loan manager | Settlement |
+|---|---|---|---|---|
+| **T2-A** | D2.1 (Privy e2e) and D2.3 (custody demo). **What the app, the backend and every code default point at** (`backend/src/config/env.ts`, `backend/src/config/sorobanConfig.ts`, `frontend/Dockerfile.stellar`, `packages/*-client`). | `CA23BR7WLIPAA2SGYXTGCFSWJEIIFM2YI2QWN2ES6EJQ5VGROM5W4BZ3` | `CCJTYVKKRD5MQI7BLHF4BYAYFXZS5S5J3SZ33ZXTJC4SA55V27NUBGX2` | Circle USDC `CBIELTK6…DAMA` |
+| **T2-B** | D2.2 (DeFindex idle-buffer). Same wasm as T2-A. | `CBDCYIAGOCSRZ5GVICR4CGMSHFD772GYIKQNOA6MLF6UQLL7PBFHQTOK` | `CCONGHKCP7U7XPK5ZUZZEBM4F6JERTTB3KJSK2ZW2AYETIRP2SYFKL3H` | BlendUSDC `CAQCFVLO…RCJU` |
+
+Details of both are in "Tranche 2 pairs" below. Everything after this table and
+before that section is **earlier pairs, kept as Tranche 1 / Instaward evidence**.
+
+## Earlier pair — Tranche 1 XLM stand-in (historical)
 
 | Contract | Contract ID |
 |---|---|
@@ -211,9 +215,23 @@ Verified right after deploy: `usdc()` = the SAC above, `decimals_offset` 3,
 
 ### T2-B — BlendUSDC + Lendoor's own DeFindex vault (D2.2)
 
-_Pending: needs BlendUSDC (Blend testnet faucet) for the seed and for the demo
-LP. Create the DeFindex vault with `scripts/defindex-create-vault.sh`, then
-`DEFINDEX_VAULT=<id> ./deploy-testnet-t2.sh t2b`._
+Deployed 2026-11-30 with `DEFINDEX_VAULT=… ./deploy-testnet-t2.sh t2b` (result file
+`contratos/result-t2b-testnet.json`). Same wasm as T2-A (`3ca45c07…` / `8c44b921…`), same admin,
+pauser, operator/underwriter and fee recipient.
+
+| | |
+|---|---|
+| Vault | `CBDCYIAGOCSRZ5GVICR4CGMSHFD772GYIKQNOA6MLF6UQLL7PBFHQTOK` |
+| Loan Manager | `CCONGHKCP7U7XPK5ZUZZEBM4F6JERTTB3KJSK2ZW2AYETIRP2SYFKL3H` |
+| Settlement asset | BlendUSDC SAC `CAQCFVLOBK5GIULPNZRGATJJMIZL5BSP7X5YJVMGCPTUEPFM4AVSRCJU` (`USDC:GATALTGT…5V56`, 7 dp) |
+| Strategy | Lendoor's own DeFindex vault `CA3N6LHRZGQER24VP2DP3M4CCXWEKEZTKUYNZKHH4AWCYUO2CBU27L5N` (factory `CDSCWE4G…4A32`, `vault_fee 0`, `upgradable false`; manager + emergency manager = the 2-of-3 admin, rebalance manager = operator, fee receiver = fee recipient) on DeFindex's "USDC Blend Strategy" `CALLOM5I7XLQPPOPQMYAHUWW4N7O3JKT42KQ4ASEEVBXDJQNJOALFSUY` (Blend TestnetV2 pool) |
+| Buffer | `idle_target` 20 USDC, `tranche` 100 USDC, `min_out_bps` 9 900 |
+| Strategy wiring (2-of-3) | `propose_strategy` `c363b951c45e279675f7904b6f4d20c5b048bc42b10b2a279e1019454f888c29`; after the 600 s timelock `execute_strategy` `01eee7cf4b85a7a27d1e151bc4d1361b301036e97b080016c9392b3a135d5d1f`; `set_buffer` `4d4f06fbd55a23cbb2f7ecf9d910d878f131557291e54d21027666fcad27c329` |
+| Evidence run | `docs/deliverables/scf-tranche2/d2.2-defindex-evidencia.md` |
+
+Why a DeFindex vault of our own: DeFindex's public testnet USDC vault (`CBMVK2JK…`) holds 100 %
+idle (nothing invested), so it would show no yield; and DeFindex's testnet strategies settle in
+Blend's test USDC, not Circle's, hence a second instance of the same wasm.
 
 ### Interface changes vs Tranche 1 (for the app, the backend and the indexer)
 
@@ -229,8 +247,11 @@ repayments no longer transfer to the fee recipient), `convert_to_assets` / `conv
 `rebalance`, `sync_strategy`, `emergency_unwind`). Event shapes of Tranche 1 are unchanged; new
 events are listed in `docs/security/monitoring-plan.md`.
 
-**Go/no-go before mainnet (review A2):** measure, on T2-B, the resource usage of one LP withdraw
-that crosses idle cash (soft sync + pull + Blend withdraw in one tx) and record it here.
+**Go/no-go before mainnet (review A2) — measured on T2-B, 2026-11-30: GO.** A `borrow_with_term`
+of 150 USDC with ~101 USDC idle (it must pull ~49.5 USDC from DeFindex → Blend in the same tx),
+simulated against the live pair: **17.6 M instructions** (network limit 100 M), footprint
+13 read-only + 14 read-write entries, resource fee 1 761 257 stroops (0.18 XLM). An LP withdraw
+crossing idle runs the same pull path plus the soft sync; re-measure on mainnet before enabling it.
 
 ### Operating the admin (2-of-3)
 

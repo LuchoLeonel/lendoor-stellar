@@ -1,6 +1,6 @@
 # Review — `scf/t2-hardening` (SCF #45 Tranche 2: D2.2 DeFindex routing + D2.3 custody hardening)
 
-Independent security review of the contract changes (`contratos/common`, `contratos/vault`,
+Internal, AI-assisted security review (a second reviewer working only from the code, not an external audit; the external audit is planned with the SCF Audit Bank, see `docs/security/threat-model.md` §4) of the contract changes (`contratos/common`, `contratos/vault`,
 `contratos/loan-manager`) run on 2026-11-27 against commits `8d6781be..da337fab`, before any push.
 Reviewer scope and method: full read of the diff and the current files, suites executed one crate at
 a time (`cargo test -p … -j 2`), the built vault wasm checked against the hash uploaded to testnet.

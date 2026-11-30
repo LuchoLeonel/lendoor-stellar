@@ -119,7 +119,8 @@ strategy() {
   [ -n "$DEFINDEX_VAULT" ] || { echo "DEFINDEX_VAULT not set; skipping strategy wiring"; return 0; }
   local vault; vault=$(getres vault)
   echo "== D2.2: propose strategy $DEFINDEX_VAULT (timelock $DELAY s) =="
-  admin_invoke "$vault" propose_strategy --strategy "$DEFINDEX_VAULT" | tail -1
+  # Option<Address> needs a JSON string on the CLI
+  admin_invoke "$vault" propose_strategy --strategy "\"$DEFINDEX_VAULT\"" | tail -1
   echo "waiting $DELAY s for the timelock…"; sleep $((DELAY + 5))
   admin_invoke "$vault" execute_strategy | tail -1
   admin_invoke "$vault" set_buffer --idle_target "$IDLE_TARGET" --tranche "$TRANCHE" --min_out_bps "$MIN_OUT_BPS" | tail -1

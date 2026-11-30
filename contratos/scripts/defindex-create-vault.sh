@@ -43,7 +43,7 @@ create() {
   roles=$(jq -cn --arg em "$(addr "$MANAGER")" --arg fr "$(addr "$FEESINK")" --arg m "$(addr "$MANAGER")" --arg rm "$(addr "$OPERATOR")" \
           '{"0":$em,"1":$fr,"2":$m,"3":$rm}')
   assets=$(jq -cn --arg a "$ASSET" --arg s "$STRATEGY" '[{address:$a,strategies:[{address:$s,name:"USDC Blend Strategy",paused:false}]}]')
-  names='{"name":"Lendoor Idle Buffer USDC","symbol":"LDIBU"}'
+  names='{"name":"Lendoor USDC","symbol":"LDUSDC"}'  # long names make the DeFindex constructor trap (verified 30/11)
   echo "== create_defindex_vault (vault_fee 0, upgradable false) =="
   local out; out=$(stellar contract invoke --id "$FACTORY" --source "$MANAGER" --network "$NET" -- create_defindex_vault \
       --roles "$roles" --vault_fee 0 --assets "$assets" --soroswap_router "$ROUTER" --name_symbol "$names" --upgradable false 2>&1)

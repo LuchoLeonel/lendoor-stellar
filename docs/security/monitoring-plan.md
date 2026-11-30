@@ -36,24 +36,24 @@ Existing events keep their shape: `deposit`, `dep_from`, `withdraw`, `redeem`, `
 
 ## 3. Invariants and alerts
 
-| # | Check (every 10 min, keeper cadence) | Alert when | Severity |
-|---|---|---|---|
-| I1 | `total_assets == (cash − fees_accrued) + total_borrows + strategy_position.assets` (recompute from reads; `total_borrows` has no public view yet, so today I1 is checked from the indexed loans — a `total_borrows` view is a Tranche 3 candidate) | mismatch ≠ 0 | critical |
-| I2 | share price `total_assets / total_supply` vs previous sample | drop not explained by a `writeoff` or `stratout.received < want` in the same window | critical |
-| I3 | `strategy_position.assets` vs a fresh `get_asset_amounts_per_shares(shares)` read (simulation) | drift > 20 bps, or `last_sync` older than 1 h while `shares > 0` | high |
-| I4 | `strategy_position.shares` vs DeFindex `balance(vault)` | different | critical |
-| I5 | `cash − fees_accrued < buffer.idle_target` | sustained for > 3 samples (keeper not pulling) | medium |
-| I6 | any `syncfail` event | first occurrence | high |
-| I7 | any `stratout` with `received < want * min_out_bps / 10_000` | should be impossible (the tx reverts); any occurrence = bug | critical |
-| I8 | `is_paused() == true` | state change | high (page) |
-| I9 | `pending_upgrade` / `pending_strategy` not null | new proposal: page with hash/strategy and `eta`; remind 1 h before `eta` | high |
-| I10 | any `roleset`, `adminprop`, `adminacc` | state change | high |
-| I11 | admin account: signers or thresholds changed (Horizon) | any change | critical |
-| I12 | Blend pool `get_reserve(asset)` utilization = `d_supply*d_rate / (b_supply*b_rate)` | > 95 % (pulls may fail) | medium |
-| I13 | DeFindex strategy `paused == true` (`get_assets`) or our DeFindex vault `fetch_total_managed_funds` invested share < 90 % | state change | medium |
-| I14 | `riskset` count per hour from the underwriter | > 3× the 7-day median (possible key misuse) | high |
-| I15 | loan-manager `pending_upgrade` and vault `pending_upgrade` proposed by the same tx stream without a matching announcement | manual | — |
-| I16 | `fees_accrued()` growing without a `feeclaim` for > 7 days (the recipient's trustline may be broken: repayments are unaffected, but the fees are stuck until it is fixed) | > 7 days | low |
+| # | Check (every 10 min, keeper cadence) | Alert when | Severity | Status |
+|---|---|---|---|---|
+| I1 | `total_assets == (cash − fees_accrued) + total_borrows + strategy_position.assets` (recompute from reads; `total_borrows` has no public view yet, so today I1 is checked from the indexed loans — a `total_borrows` view is a Tranche 3 candidate) | mismatch ≠ 0 | critical | planned (Tranche 3) |
+| I2 | share price `total_assets / total_supply` vs previous sample | drop not explained by a `writeoff` or `stratout.received < want` in the same window | critical | implemented (`backend/src/loan/vault-keeper.service.ts`, vault only) |
+| I3 | `strategy_position.assets` vs a fresh `get_asset_amounts_per_shares(shares)` read (simulation) | drift > 20 bps, or `last_sync` older than 1 h while `shares > 0` | high | implemented (`backend/src/loan/vault-keeper.service.ts`, vault only) |
+| I4 | `strategy_position.shares` vs DeFindex `balance(vault)` | different | critical | implemented (`backend/src/loan/vault-keeper.service.ts`, vault only) |
+| I5 | `cash − fees_accrued < buffer.idle_target` | sustained for > 3 samples (keeper not pulling) | medium | implemented (`backend/src/loan/vault-keeper.service.ts`, vault only) |
+| I6 | any `syncfail` event | first occurrence | high | planned (Tranche 3) |
+| I7 | any `stratout` with `received < want * min_out_bps / 10_000` | should be impossible (the tx reverts); any occurrence = bug | critical | planned (Tranche 3) |
+| I8 | `is_paused() == true` | state change | high (page) | implemented (`backend/src/loan/vault-keeper.service.ts`, vault only) |
+| I9 | `pending_upgrade` / `pending_strategy` not null | new proposal: page with hash/strategy and `eta`; remind 1 h before `eta` | high | implemented (`backend/src/loan/vault-keeper.service.ts`, vault only) |
+| I10 | any `roleset`, `adminprop`, `adminacc`, `vaultset` | state change | high | planned (Tranche 3) |
+| I11 | admin account: signers or thresholds changed (Horizon) | any change | critical | planned (Tranche 3) |
+| I12 | Blend pool `get_reserve(asset)` utilization = `d_supply*d_rate / (b_supply*b_rate)` | > 95 % (pulls may fail) | medium | planned (Tranche 3) |
+| I13 | DeFindex strategy `paused == true` (`get_assets`) or our DeFindex vault `fetch_total_managed_funds` invested share < 90 % | state change | medium | planned (Tranche 3) |
+| I14 | `riskset` count per hour from the underwriter | > 3× the 7-day median (possible key misuse) | high | planned (Tranche 3) |
+| I15 | loan-manager `pending_upgrade` and vault `pending_upgrade` proposed by the same tx stream without a matching announcement | manual | — | planned (Tranche 3) |
+| I16 | `fees_accrued()` growing without a `feeclaim` for > 7 days (the recipient's trustline may be broken: repayments are unaffected, but the fees are stuck until it is fixed) | > 7 days | low | planned (Tranche 3) |
 
 ## 4. What exists today vs what Tranche 2 adds
 
