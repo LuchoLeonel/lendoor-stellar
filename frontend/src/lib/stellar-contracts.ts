@@ -174,11 +174,22 @@ export async function stellarRepay(params: {
     { timeoutInSeconds: 20 },
   );
   const cushion = 100_000n; // 0.01 USDC de margen; el excedente vuelve solo
+  // The repayment pulls owed + cushion from the payer. A fresh wallet usually
+  // holds only the principal it borrowed, so fail early with an actionable
+  // message instead of an opaque simulation error from the token contract.
+  const needed = owed.result + cushion;
+  const have = await stellarReadWalletUsdc(params.payer);
+  if (have < needed) {
+    const fmt = (v: bigint) => (Number(v) / 1e7).toFixed(2);
+    throw new Error(
+      `Saldo insuficiente para repagar: necesitás ${fmt(needed)} USDC (deuda + 0,01 de margen) y la wallet tiene ${fmt(have)} USDC.`,
+    );
+  }
   const assembled = await client.repay_partial(
     {
       payer: params.payer,
       borrower: params.borrower ?? params.payer,
-      amount: owed.result + cushion,
+      amount: needed,
     },
     { timeoutInSeconds: 60 },
   );
