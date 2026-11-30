@@ -122,4 +122,4 @@ Trust boundaries: user wallet ↔ frontend ↔ backend (SEP-53 auth) ↔ loan-ma
 Submit this document, `monitoring-plan.md` and the adversarial suite to the **SCF Audit Bank** before
 any mainnet deployment; target window: Q1 2027, after Tranche 2 is accepted and before D3.2 (mainnet
 cutover). The suite to hand over: `cargo test` in `contratos/` (common 11, vault 134, loan manager 83
-on PR #18, run in CI by `.github/workflows/contracts.yml`) with the adversarial blocks named above.
+on PR #18; per-test output in `docs/deliverables/scf-tranche2/adversarial-suite-output.txt`; CI workflow `.github/workflows/contracts.yml`) with the adversarial blocks named above.

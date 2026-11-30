@@ -29,6 +29,6 @@ Bank, target Q1 2027); (2) open-source the event ingestor → its source is publ
 declared (the repository is Apache-2.0, the backend package is marked UNLICENSED) and is a team decision before submission; (3) out-of-sample testing of the score → not part of Tranche 2; planned for Tranche 3
 with the mainnet cohort.
 
-**How to check the adversarial suite:** `cd contratos && cargo test -p lendoor-common && cargo test -p lendoor-vault && cargo test -p lendoor-loan-manager` (11 / 134 / 83), also run on every push by `.github/workflows/contracts.yml`. Read-only on-chain checks of both pairs: `contratos/scripts/verify-t2-readonly.sh`.
+**How to check the adversarial suite:** `cd contratos && cargo test -p lendoor-common && cargo test -p lendoor-vault && cargo test -p lendoor-loan-manager` (11 / 134 / 83); per-test output in [`adversarial-suite-output.txt`](./adversarial-suite-output.txt); CI workflow `.github/workflows/contracts.yml` (first run pending: GitHub Actions is blocked on the repo owner's account for billing). Read-only on-chain checks of both pairs: `contratos/scripts/verify-t2-readonly.sh`.
 
 Video (≤ 5 min, four segments): pending.
