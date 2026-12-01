@@ -223,9 +223,9 @@ const CADENAS: Record<string, Cadena> = {
       nota: ["Contratos propios en Rust", "Our own contracts, in Rust"],
     },
     contratoUrl:
-      // El vault del par que liquida en USDC de Circle (SCF #45 Tranche 1).
-      // Antes apuntaba al par viejo, que usaba el SAC de XLM como USDC.
-      "https://stellar.expert/explorer/testnet/contract/CCXUEBC3VOOB57NVDFMQVAJRN52FUQN37EAPLVMAU7MLSPUBMZNBVT2Q",
+      // El vault del par T2-A (SCF #45 Tranche 2: USDC de Circle, contratos
+      // endurecidos), el mismo que usa la app. El del Tranche 1 era CCXUEBC3….
+      "https://stellar.expert/explorer/testnet/contract/CA23BR7WLIPAA2SGYXTGCFSWJEIIFM2YI2QWN2ES6EJQ5VGROM5W4BZ3",
     testnet: true,
   },
 };
