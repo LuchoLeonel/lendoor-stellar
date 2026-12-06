@@ -1,0 +1,38 @@
+name: contracts
+
+on:
+  push:
+    paths: ["contratos/**", "backend/src/loan/vault-keeper.service*.ts", ".github/workflows/contracts.yml"]
+  pull_request:
+    paths: ["contratos/**", "backend/src/loan/vault-keeper.service*.ts", ".github/workflows/contracts.yml"]
+
+jobs:
+  cargo-test:
+    name: cargo test (common, vault, loan manager)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: contratos
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: contratos
+      - run: cargo test -p lendoor-common
+      - run: cargo test -p lendoor-vault
+      - run: cargo test -p lendoor-loan-manager
+
+  keeper-spec:
+    name: backend keeper invariants (jest)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: corepack enable && (yarn install --frozen-lockfile || npm ci)
+      - run: npx jest src/loan/vault-keeper.service.spec.ts

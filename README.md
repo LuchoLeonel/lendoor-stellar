@@ -89,15 +89,18 @@ The entire credit protocol runs on Stellar — it is the integration, not a bolt
 - **`@stellar/stellar-sdk` + Soroban RPC** for contract invocation and reads; contracts deployed and seeded with the **Stellar CLI**.
 - **Settlement in USDC** (Circle's Stellar Asset Contract) for disbursement and repayment.
 
-### Live on testnet
+### Live on testnet (Tranche 2 pairs — same wasm, hardened)
 
-| Contract | Address |
-|---|---|
-| Vault | [`CCXUEBC3VOOB57NVDFMQVAJRN52FUQN37EAPLVMAU7MLSPUBMZNBVT2Q`](https://stellar.expert/explorer/testnet/contract/CCXUEBC3VOOB57NVDFMQVAJRN52FUQN37EAPLVMAU7MLSPUBMZNBVT2Q) |
-| Loan Manager | [`CB4QQU2JWC6264NQCUPE6WSVYQHJTJNJ5ZBVU7ZAOE7TYNJPYE26YVTD`](https://stellar.expert/explorer/testnet/contract/CB4QQU2JWC6264NQCUPE6WSVYQHJTJNJ5ZBVU7ZAOE7TYNJPYE26YVTD) |
-| USDC (Circle SAC) | [`CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA`](https://stellar.expert/explorer/testnet/contract/CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA) |
+| Pair | Vault | Loan Manager | Settlement |
+|---|---|---|---|
+| **T2-A** (app, D2.1, D2.3) | [`CA23BR7W…4BZ3`](https://stellar.expert/explorer/testnet/contract/CA23BR7WLIPAA2SGYXTGCFSWJEIIFM2YI2QWN2ES6EJQ5VGROM5W4BZ3) | [`CCJTYVKK…BGX2`](https://stellar.expert/explorer/testnet/contract/CCJTYVKKRD5MQI7BLHF4BYAYFXZS5S5J3SZ33ZXTJC4SA55V27NUBGX2) | Circle USDC [`CBIELTK6…DAMA`](https://stellar.expert/explorer/testnet/contract/CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA) |
+| **T2-B** (D2.2, DeFindex) | [`CBDCYIAG…TOK`](https://stellar.expert/explorer/testnet/contract/CBDCYIAGOCSRZ5GVICR4CGMSHFD772GYIKQNOA6MLF6UQLL7PBFHQTOK) | [`CCONGHKC…KL3H`](https://stellar.expert/explorer/testnet/contract/CCONGHKCP7U7XPK5ZUZZEBM4F6JERTTB3KJSK2ZW2AYETIRP2SYFKL3H) | BlendUSDC [`CAQCFVLO…RCJU`](https://stellar.expert/explorer/testnet/contract/CAQCFVLOBK5GIULPNZRGATJJMIZL5BSP7X5YJVMGCPTUEPFM4AVSRCJU) |
 
-> Settlement is **Circle's testnet USDC** with **7-decimal accounting** (classic Stellar assets, mainnet USDC included, use 7 decimals, unlike EVM USDC's 6). The original PULSO build ran on an earlier pair that used the native XLM asset contract as a USDC stand-in; the SCF #45 deliverables run on the pair above.
+> Settlement uses **7-decimal accounting** (classic Stellar assets, mainnet USDC included, use 7 decimals, unlike EVM USDC's 6). Tranche 1 ran on the earlier pair `CCXUEBC3…` / `CB4QQU2J…` (and PULSO on an XLM stand-in pair); those stay as historical evidence in `contratos/DEPLOYMENTS.md`.
+
+## SCF #45 · Tranche 2 (testnet hardening + DeFindex)
+
+Evidence index: [`docs/deliverables/scf-tranche2/README.md`](docs/deliverables/scf-tranche2/README.md) — D2.1 Privy end-to-end with score, D2.2 DeFindex idle-buffer, D2.3 custody hardening (2-of-3 admin, timelocked upgrades, pause, roles, checked math), D2.4 threat model + monitoring. Review: [`docs/reviews/pr-t2-hardening.md`](docs/reviews/pr-t2-hardening.md).
 
 ## SCF #45 · Tranche 1 (testnet)
 
@@ -133,7 +136,7 @@ Rust / Soroban · `@stellar/stellar-sdk` · Privy · Freighter · Circle CCTP ·
 ## Status
 
 - ✅ **Live on testnet:** Soroban contracts settling in Circle USDC; full borrow → repay → score lifecycle (incl. partial and late repayment); CCTP bridge into the vault; Privy email onboarding with key export; KYC gate before borrow (sandbox provider); Freighter auth; email + WhatsApp OTP; vault deposit/withdraw; web app at `stellar.lendoor.xyz`.
-- 🛣️ **Roadmap:** mainnet USDC, real KYC vendor behind the same port, DeFindex idle-buffer yield, anchor on/off-ramp (SEP-24/31), external LPs, and the identity-based recovery layer (reminders / AI voice).
+- 🛣️ **Roadmap:** mainnet USDC, real KYC vendor behind the same port, anchor on/off-ramp (SEP-24/31), external LPs, and the identity-based recovery layer (reminders / AI voice).
 
 ## Team & origin
 

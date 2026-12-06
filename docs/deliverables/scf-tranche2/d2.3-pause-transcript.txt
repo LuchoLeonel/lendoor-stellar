@@ -1,0 +1,21 @@
+# D2.3 pause demo on pair T2-A — 2026-11-30T21:49:27Z
+# vault CA23BR7WLIPAA2SGYXTGCFSWJEIIFM2YI2QWN2ES6EJQ5VGROM5W4BZ3 | loan manager CCJTYVKKRD5MQI7BLHF4BYAYFXZS5S5J3SZ33ZXTJC4SA55V27NUBGX2 | pauser GAUNCZDC2WS45ERG4TZIZTAFVKBCQ3EBXJSUHGRNYFWPTSL6TVXN7GOS
+
+## 1. pauser pauses the vault (1 signature)
+tx: 0810829a12c88f3cba00ac1c69f8725bc473c45004243be794130fe717d5c773 2026-11-30T21:49:31Z successful=True signatures=1
+vault.is_paused = true
+
+## 2. while paused (simulations)
+deposit 1 USDC                 -> Error(Contract, #102)   (#102 = Paused)
+borrow_with_term 1 USDC        -> Error(Contract, #102)   (#102 = Paused)
+claim_fees (exit-side, allowed)-> "0"
+unpause signed by the pauser   ->    (only the admin can unpause)
+
+## 3. pauser pauses the loan manager (1 signature)
+tx: 192e6ce919d7239c15a4ab422977b645e2b113b79b76dc8e6a32f3b6c205dee4 2026-11-30T21:49:41Z successful=True signatures=1
+set_loan_offer by the underwriter -> Error(Contract, #102)   (#102 = Paused)
+
+## 4. admin unpauses both (2 of 3 signatures)
+vault unpause tx: 393aa9da1591723151dae6abc6275c7cb5a7888bbfe3bbb9a5f5d40f8efaee05 2026-11-30T21:49:46Z successful=True signatures=2
+loan manager unpause tx: 95e94f5eaa10fd0b533e00395202f8f42a40a83b112069cdb5a96cbd106b9eca 2026-11-30T21:49:51Z successful=True signatures=2
+vault.is_paused = false   lm.is_paused = false
