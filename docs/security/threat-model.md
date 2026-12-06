@@ -90,6 +90,16 @@ Trust boundaries: user wallet ↔ frontend ↔ backend (SEP-53 auth) ↔ loan-ma
 | CCTP executor | mint without deposit, double delivery | idempotency anchored on `is_nonce_used`; `deposit_from` rejects the vault as beneficiary; documented residual window in `docs/reviews/pr5-cctp-executor.md` |
 | KYC gate | borrow without verification | Off-chain gate: `assertKycGate` on `/loan/borrow`, **active only when `KYC_GATE_ENABLED=true`** (set on the deployment used for D2.1). The on-chain `kyc_ok` flag is written by the underwriter (backend) and is an attestation of that gate, not an independent check; today the backend writes `kyc_ok = true` with the first risk profile, so the gate is the off-chain one. |
 
+### 2.7 Items raised in the Tranche 1 review (2026-09-09)
+
+The three points the reviewer raised, each with the risk it addresses and where it stands.
+
+| # | Item | Risk it addresses | Status |
+|---|---|---|---|
+| T1-1 | **External audit before mainnet** | Every mitigation in sections 2.1 to 2.5 is pinned by our own tests and by an internal, AI-assisted review (`docs/reviews/pr-t2-hardening.md`), which is not an independent audit. Until a third party reads the code, an unknown bug in the custody path is an open risk for LP funds. | Planned and scoped in §4 of this document: submit this threat model, the monitoring plan and the adversarial suite to the **SCF Audit Bank**, target window Q1 2027, after Tranche 2 is accepted and **before** the mainnet cutover (D3.2). No mainnet deployment happens first. |
+| T1-2 | **Open-source the event indexer** | The indexer is what reconciles on-chain state to the database and feeds the monitoring in `monitoring-plan.md`. If nobody outside the team can read it, every claim that rests on it (loan counts, parity, invariant alerts) has to be taken on trust. | Addressed: the indexer source is public and readable in this repository, which carries **Apache-2.0** at its root. The two files are `backend/src/loan/chain-sync.service.ts` (durable cursor, backfill, ghost-loan reconciliation, late-fee snapshot) and `backend/src/infrastructure/blockchain/soroban-blockchain.gateway.ts` (RPC reads and writes, `getEvents` ingestion, the boot-time decimals guard). The final-tranche metric can therefore be recomputed by anyone straight from the contract's events, without our indexer at all. |
+| T1-3 | **Out-of-sample testing of the score** | The `underwriter` writes a limit derived from an off-chain model. If that model is only ever measured in-sample, the limits it writes can be systematically wrong, which is a credit risk to LP principal rather than a contract bug. | Not part of Tranche 2 and not claimed here. Planned for **Tranche 3**, measured on the mainnet cohort of the final-tranche metric (≥ 100 loans to KYC-verified borrowers), where repayment outcomes arrive after the score was written and the test is out-of-sample by construction. Until then the on-chain protection is structural, not statistical: the credit ladder starts at 1 USDC, the limit is capped per account by the backend ladder, and the pauser can stop new loans instantly. |
+
 ## 3. Residual risks accepted (and why)
 
 1. **Cached strategy value lags real yield** by up to the keeper interval (10 min) plus whatever an LP
